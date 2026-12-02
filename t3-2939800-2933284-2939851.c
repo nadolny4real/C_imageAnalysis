@@ -12,7 +12,7 @@ int contaVeiculos(Imagem3C *img, Imagem3C *bg,int contagem[N_TIPOS_DE_VEICULOS])
   }
   for(i = 0; i < img->altura; i++){
     for(j = 0; j < img->largura; j++){
-      diff = (abs(img->dados[0][i][j] - bg->dados[0][i][j]) + abs(img->dados[0][i][j] - bg->dados[0][i][j]) + abs(img->dados[0][i][j] - bg->dados[0][i][j]))/3;
+      diff = (abs(img->dados[0][i][j] - bg->dados[0][i][j]) + abs(img->dados[1][i][j] - bg->dados[1][i][j]) + abs(img->dados[2][i][j] - bg->dados[2][i][j]))/3;
       if (diff > LIMIAR_COMP)
         mask_bin[i][j] = 1;
       else

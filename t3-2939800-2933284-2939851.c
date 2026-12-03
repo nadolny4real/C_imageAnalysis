@@ -8,21 +8,19 @@ void preencheMat(int **mat, int li, int co, int altura, int largura,
                  int indice) {
   mat[li][co] = indice;
   int noRot = 0;
-  while (!noRot)
-    for (int i = 0; i < altura; i++)
-      for (int j = 0; j < largura; j++) {
-        if (mat[i][j] == indice) {
-          mat[i + 1][j] = indice;
-          mat[i - 1][j] = indice;
-          mat[i][j + 1] = indice;
-          mat[i][j - 1] = indice;
-          mat[i + 1][j + 1] = indice;
-          mat[i - 1][j + 1] = indice;
-          mat[i + 1][j - 1] = indice;
-          mat[i - 1][j - 1] = indice;
-        } else
-          noRot = 1;
+  for (int i = 0; i < altura; i++)
+    for (int j = 0; j < largura; j++) {
+      if (mat[i][j] == indice) {
+        mat[i + 1][j] = indice;
+        mat[i - 1][j] = indice;
+        mat[i][j + 1] = indice;
+        mat[i][j - 1] = indice;
+        mat[i + 1][j + 1] = indice;
+        mat[i - 1][j + 1] = indice;
+        mat[i + 1][j - 1] = indice;
+        mat[i - 1][j - 1] = indice;
       }
+    }
 }
 
 int contaVeiculos(Imagem3C *img, Imagem3C *bg,

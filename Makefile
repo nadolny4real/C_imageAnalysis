@@ -3,7 +3,7 @@ CFLAGS = -Wall -Wextra -O2
 LDLIBS = -lm
 
 TARGET = programa
-SRCS = main.c
+SRCS = main.c gerador_de_testes.c imagem.c t3-2939800-2933284-2939851.c
 OBJS = $(SRCS:.c=.o)
 
 all: $(TARGET)

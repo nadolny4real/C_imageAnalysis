@@ -14,6 +14,7 @@
  * pixel permaneca branco depois da limpeza da mascara. */
 #define MIN_VIZINHOS_BRANCOS 4
 
+int rotulaOBJ(int** mascara, int **rotulos, int altura, int largura, int linhaInicial, int colunaInicial, int id, int* pilha);
 
 int contaVeiculos (Imagem3C* img, Imagem3C* bg,
                    int contagem [N_TIPOS_DE_VEICULOS])
@@ -118,4 +119,12 @@ int contaVeiculos (Imagem3C* img, Imagem3C* bg,
   free (mascara);
 
   return 0;
+}
+
+int rotulaOBJ(int** mascara, int **rotulos, int altura, int largura, int linhaInicial, int colunaInicial, int id, int* pilha){
+
+
+
+
+  
 }

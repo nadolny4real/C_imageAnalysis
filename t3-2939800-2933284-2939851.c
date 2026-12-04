@@ -1,15 +1,10 @@
-/*============================================================================*/
 /* ICSF13 - 2026-2 - TRABALHO 3                                               */
-/*----------------------------------------------------------------------------*/
-/* Contagem e classificacao de veiculos em imagens com fundo conhecido.       */
-/*============================================================================*/
 
 #include <stdlib.h>
 
 #include "imagem.h"
 #include "trabalho3.h"
 
-/*============================================================================*/
 
 /* Diferenca minima entre um pixel da imagem e o mesmo pixel do fundo para que
  * ele seja considerado parte de um veiculo. */
@@ -19,7 +14,6 @@
  * pixel permaneca branco depois da limpeza da mascara. */
 #define MIN_VIZINHOS_BRANCOS 4
 
-/*============================================================================*/
 
 int contaVeiculos (Imagem3C* img, Imagem3C* bg,
                    int contagem [N_TIPOS_DE_VEICULOS])
@@ -28,16 +22,12 @@ int contaVeiculos (Imagem3C* img, Imagem3C* bg,
   int largura = (int) img->largura;
   int linha, coluna;
 
-  /*------------------------------------------------------------------*/
   /* Zerar a contagem: o main nao inicializa o vetor e compara os      */
   /* valores depois, entao todas as posicoes precisam estar definidas. */
-  /*------------------------------------------------------------------*/
   for (int tipo = 0; tipo < N_TIPOS_DE_VEICULOS; tipo++)
     contagem [tipo] = 0;
 
-  /*------------------------------------------------------------------*/
   /* Mascara binaria: 1 = pixel diferente do fundo, 0 = fundo.         */
-  /*------------------------------------------------------------------*/
   int** mascara = malloc (altura * sizeof (int*));
   for (linha = 0; linha < altura; linha++)
     mascara [linha] = malloc (largura * sizeof (int));
@@ -69,11 +59,9 @@ int contaVeiculos (Imagem3C* img, Imagem3C* bg,
     }
   }
 
-  /*------------------------------------------------------------------*/
   /* Limpeza: um pixel fica branco se pelo menos MIN_VIZINHOS_BRANCOS  */
   /* dos 8 vizinhos forem brancos. A leitura e feita na mascara e a    */
   /* escrita em uma copia, para nao depender da ordem da varredura.    */
-  /*------------------------------------------------------------------*/
   int** mascaraAuxiliar = malloc (altura * sizeof (int*));
   for (linha = 0; linha < altura; linha++)
   {
@@ -110,15 +98,11 @@ int contaVeiculos (Imagem3C* img, Imagem3C* bg,
   }
   free (mascaraAuxiliar);
 
-  /*------------------------------------------------------------------*/
   /* Proximo passo: rotulagem dos componentes conexos (cada veiculo    */
   /* recebe um numero distinto) e classificacao por area.               */
-  /*------------------------------------------------------------------*/
 
-  /*------------------------------------------------------------------*/
   /* Visualizacao temporaria: 0 vira preto e 1 vira branco.            */
   /* Serve apenas para depuracao e deve ser removida no final.         */
-  /*------------------------------------------------------------------*/
   Imagem1C* imagemDebug = criaImagem1C (largura, altura);
   for (linha = 0; linha < altura; linha++)
     for (coluna = 0; coluna < largura; coluna++)

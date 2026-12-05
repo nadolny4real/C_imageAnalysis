@@ -14,28 +14,41 @@
  * pixel permaneca branco depois da limpeza da mascara. */
 #define MIN_VIZINHOS_BRANCOS 4
 
-int rotulaOBJ(int** mascara, int **rotulos, int altura, int largura, int linhaInicial, int colunaInicial, int id, int* pilha);
-
-int contaVeiculos (Imagem3C* img, Imagem3C* bg,
-                   int contagem [N_TIPOS_DE_VEICULOS])
+static void zeraContagem (int contagem [N_TIPOS_DE_VEICULOS])
 {
-  int altura = (int) img->altura;
-  int largura = (int) img->largura;
-  int linha, coluna;
-
-  /* Zerar a contagem: o main nao inicializa o vetor e compara os      */
-  /* valores depois, entao todas as posicoes precisam estar definidas. */
+  /* O main nao inicializa o vetor e compara os valores depois, entao todas as
+   * posicoes precisam estar definidas. */
   for (int tipo = 0; tipo < N_TIPOS_DE_VEICULOS; tipo++)
     contagem [tipo] = 0;
+}
 
-  /* Mascara binaria: 1 = pixel diferente do fundo, 0 = fundo.         */
-  int** mascara = malloc (altura * sizeof (int*));
-  for (linha = 0; linha < altura; linha++)
-    mascara [linha] = malloc (largura * sizeof (int));
+static int** alocaMatrizInt (int altura, int largura)
+{
+  int** matriz = malloc (altura * sizeof (int*));
 
-  for (linha = 0; linha < altura; linha++)
+  for (int linha = 0; linha < altura; linha++)
+    matriz [linha] = malloc (largura * sizeof (int));
+
+  return matriz;
+}
+
+static void liberaMatrizInt (int** matriz, int altura)
+{
+  for (int linha = 0; linha < altura; linha++)
+    free (matriz [linha]);
+
+  free (matriz);
+}
+
+static int** criaMascaraBinaria (Imagem3C* img, Imagem3C* bg,
+                                 int altura, int largura)
+{
+  /* Mascara binaria: 1 = pixel diferente do fundo, 0 = fundo. */
+  int** mascara = alocaMatrizInt (altura, largura);
+
+  for (int linha = 0; linha < altura; linha++)
   {
-    for (coluna = 0; coluna < largura; coluna++)
+    for (int coluna = 0; coluna < largura; coluna++)
     {
       /* Diferenca absoluta de cada canal entre a imagem e o fundo. */
       int difR = abs (img->dados [0][linha][coluna] -
@@ -60,21 +73,24 @@ int contaVeiculos (Imagem3C* img, Imagem3C* bg,
     }
   }
 
-  /* Limpeza: um pixel fica branco se pelo menos MIN_VIZINHOS_BRANCOS  */
-  /* dos 8 vizinhos forem brancos. A leitura e feita na mascara e a    */
-  /* escrita em uma copia, para nao depender da ordem da varredura.    */
-  int** mascaraAuxiliar = malloc (altura * sizeof (int*));
-  for (linha = 0; linha < altura; linha++)
-  {
-    mascaraAuxiliar [linha] = malloc (largura * sizeof (int));
-    for (coluna = 0; coluna < largura; coluna++)
+  return mascara;
+}
+
+static void limpaMascara (int** mascara, int altura, int largura)
+{
+  /* Um pixel fica branco se pelo menos MIN_VIZINHOS_BRANCOS dos 8 vizinhos
+   * forem brancos. A leitura e feita na mascara e a escrita em uma copia,
+   * para nao depender da ordem da varredura. */
+  int** mascaraAuxiliar = alocaMatrizInt (altura, largura);
+
+  for (int linha = 0; linha < altura; linha++)
+    for (int coluna = 0; coluna < largura; coluna++)
       mascaraAuxiliar [linha][coluna] = mascara [linha][coluna];
-  }
 
   /* A borda nao e alterada porque nao possui os 8 vizinhos dentro da imagem. */
-  for (linha = 1; linha < altura - 1; linha++)
+  for (int linha = 1; linha < altura - 1; linha++)
   {
-    for (coluna = 1; coluna < largura - 1; coluna++)
+    for (int coluna = 1; coluna < largura - 1; coluna++)
     {
       int vizinhosBrancos =
           mascara [linha - 1][coluna - 1] + mascara [linha - 1][coluna] +
@@ -90,41 +106,64 @@ int contaVeiculos (Imagem3C* img, Imagem3C* bg,
   }
 
   /* Copia o resultado da limpeza de volta para a mascara. */
-  for (linha = 0; linha < altura; linha++)
-  {
-    for (coluna = 0; coluna < largura; coluna++)
+  for (int linha = 0; linha < altura; linha++)
+    for (int coluna = 0; coluna < largura; coluna++)
       mascara [linha][coluna] = mascaraAuxiliar [linha][coluna];
 
-    free (mascaraAuxiliar [linha]);
-  }
-  free (mascaraAuxiliar);
+  liberaMatrizInt (mascaraAuxiliar, altura);
+}
 
-  /* Proximo passo: rotulagem dos componentes conexos (cada veiculo    */
-  /* recebe um numero distinto) e classificacao por area.               */
-
-  /* Visualizacao temporaria: 0 vira preto e 1 vira branco.            */
-  /* Serve apenas para depuracao e deve ser removida no final.         */
-  Imagem1C* imagemDebug = criaImagem1C (largura, altura);
-  for (linha = 0; linha < altura; linha++)
-    for (coluna = 0; coluna < largura; coluna++)
-      imagemDebug->dados [linha][coluna] =
-          (mascara [linha][coluna] != 0) ? 255 : 0;
-
-  salvaImagem1C (imagemDebug, "TesteMascaraBinaria.bmp");
-  destroiImagem1C (imagemDebug);
-
-  /* Libera a mascara alocada no inicio da funcao. */
-  for (linha = 0; linha < altura; linha++)
-    free (mascara [linha]);
-  free (mascara);
+int rotulaOBJ (int** mascara, int **rotulos,
+                      int altura, int largura,
+                      int linhaInicial, int colunaInicial,
+                      int id, int* pilha)
+{
+  (void) mascara;
+  (void) rotulos;
+  (void) altura;
+  (void) largura;
+  (void) linhaInicial;
+  (void) colunaInicial;
+  (void) id;
+  (void) pilha;
 
   return 0;
 }
 
-int rotulaOBJ(int** mascara, int **rotulos, int altura, int largura, int linhaInicial, int colunaInicial, int id, int* pilha){
+static void salvaMascaraDebug (int** mascara, int altura, int largura,
+                               char* nomeArquivo)
+{
+  /* Visualizacao temporaria: 0 vira preto e 1 vira branco.
+   * Serve apenas para depuracao e deve ser removida no final. */
+  Imagem1C* imagemDebug = criaImagem1C (largura, altura);
 
+  for (int linha = 0; linha < altura; linha++)
+    for (int coluna = 0; coluna < largura; coluna++)
+      imagemDebug->dados [linha][coluna] =
+          (mascara [linha][coluna] != 0) ? 255 : 0;
 
+  salvaImagem1C (imagemDebug, nomeArquivo);
+  destroiImagem1C (imagemDebug);
+}
 
+int contaVeiculos (Imagem3C* img, Imagem3C* bg,
+                   int contagem [N_TIPOS_DE_VEICULOS])
+{
+  int altura = (int) img->altura;
+  int largura = (int) img->largura;
 
-  
+  zeraContagem (contagem);
+
+  int** mascara = criaMascaraBinaria (img, bg, altura, largura);
+
+  limpaMascara (mascara, altura, largura);
+
+  /* Proximo passo: rotulagem dos componentes conexos (cada veiculo
+   * recebe um numero distinto) e classificacao por area. */
+
+  salvaMascaraDebug (mascara, altura, largura, "TesteMascaraBinaria.bmp");
+
+  liberaMatrizInt (mascara, altura);
+
+  return 0;
 }

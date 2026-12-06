@@ -126,7 +126,6 @@ int rotulaOBJ (int** mascara, int **rotulos,
   (void) colunaInicial;
   (void) id;
   (void) pilha;
-
   return 0;
 }
 
@@ -146,6 +145,11 @@ static void salvaMascaraDebug (int** mascara, int altura, int largura,
   destroiImagem1C (imagemDebug);
 }
 
+int rotulaTudao(int** mascara, int** rotulos, int altura, int largura, int** pilha){
+
+return 0;
+}
+
 int contaVeiculos (Imagem3C* img, Imagem3C* bg,
                    int contagem [N_TIPOS_DE_VEICULOS])
 {
@@ -160,10 +164,19 @@ int contaVeiculos (Imagem3C* img, Imagem3C* bg,
 
   /* Proximo passo: rotulagem dos componentes conexos (cada veiculo
    * recebe um numero distinto) e classificacao por area. */
+  int** rotulos = alocaMatrizInt(altura, largura); 
+  for (int i = 0; i < altura; i++)
+    for(int j = 0; j < largura; j++)
+      rotulos[i][j] = 0;
+  
+  int* pilha = malloc(altura*largura*sizeof(int));
 
   salvaMascaraDebug (mascara, altura, largura, "TesteMascaraBinaria.bmp");
 
   liberaMatrizInt (mascara, altura);
 
+  liberaMatrizInt(rotulos, altura); 
+
+  free(pilha);
   return 0;
 }

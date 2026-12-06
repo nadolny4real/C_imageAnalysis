@@ -118,15 +118,21 @@ int rotulaOBJ (int** mascara, int **rotulos,
                       int linhaInicial, int colunaInicial,
                       int id, int* pilha)
 {
+  int topo = 0, area =0;
+  rotulos[linhaInicial][colunaInicial]=id;
+  pilha[topo]=linhaInicial*largura+colunaInicial;
+  topo++;
   (void) mascara;
-  (void) rotulos;
-  (void) altura;
-  (void) largura;
-  (void) linhaInicial;
-  (void) colunaInicial;
-  (void) id;
-  (void) pilha;
-  return 0;
+  (void)altura;
+  while(topo > 0){
+    topo--;
+    int indice = pilha[topo];
+    int linha = indice/largura;
+    int coluna = indice%largura;
+    area++;
+
+  }
+  return area;
 }
 
 static void salvaMascaraDebug (int** mascara, int altura, int largura,
@@ -145,9 +151,18 @@ static void salvaMascaraDebug (int** mascara, int altura, int largura,
   destroiImagem1C (imagemDebug);
 }
 
-int rotulaTudao(int** mascara, int** rotulos, int altura, int largura, int** pilha){
+int rotulaTudao(int** mascara, int** rotulos, int altura, int largura, int* pilha){
+  
+  int idComponentes = 0;
+  for (int i = 0; i < altura; i++)
+    for(int j = 0; j < largura; j++)
+      if(mascara[i][j] == 1 && rotulos[i][j] == 0){
+        idComponentes++;
+        rotulaOBJ(mascara, rotulos, altura, largura, i, j, idComponentes, pilha); 
+      }
 
-return 0;
+
+return idComponentes;
 }
 
 int contaVeiculos (Imagem3C* img, Imagem3C* bg,
@@ -170,6 +185,8 @@ int contaVeiculos (Imagem3C* img, Imagem3C* bg,
       rotulos[i][j] = 0;
   
   int* pilha = malloc(altura*largura*sizeof(int));
+
+  rotulaTudao(mascara, rotulos, altura, largura, pilha);
 
   salvaMascaraDebug (mascara, altura, largura, "TesteMascaraBinaria.bmp");
 

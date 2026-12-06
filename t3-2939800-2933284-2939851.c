@@ -122,14 +122,28 @@ int rotulaOBJ (int** mascara, int **rotulos,
   rotulos[linhaInicial][colunaInicial]=id;
   pilha[topo]=linhaInicial*largura+colunaInicial;
   topo++;
-  (void) mascara;
-  (void)altura;
   while(topo > 0){
     topo--;
     int indice = pilha[topo];
     int linha = indice/largura;
     int coluna = indice%largura;
     area++;
+    for (int dl = -1; dl <= 1; dl++)
+      for (int dc = -1; dc <= 1; dc++){
+        if (dl == 0 && dc == 0) continue;
+        int nl = linha + dl;
+        int nc = coluna + dc;
+        if(nl < 0 || nl >= altura || nc < 0 || nc >= largura) continue;
+        if (mascara[nl][nc] != 1) continue;
+        if (rotulos[nl][nc] != 0) continue;
+        rotulos[nl][nc] = id;
+        pilha[topo]=nl * largura + nc;
+        topo++;
+
+      }
+
+
+
 
   }
   return area;

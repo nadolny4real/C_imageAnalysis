@@ -14,7 +14,9 @@
  * pixel permaneca branco depois da limpeza da mascara. */
 #define MIN_VIZINHOS_BRANCOS 4
 
-static void zeraContagem (int contagem [N_TIPOS_DE_VEICULOS])
+
+//Garante que a contagem de veiculos vai chegar zerada, para termos certeza que nao vamos retornar lixo.
+void zeraContagem (int contagem [N_TIPOS_DE_VEICULOS])
 {
   /* O main nao inicializa o vetor e compara os valores depois, entao todas as
    * posicoes precisam estar definidas. */
@@ -22,7 +24,7 @@ static void zeraContagem (int contagem [N_TIPOS_DE_VEICULOS])
     contagem [tipo] = 0;
 }
 
-static int** alocaMatrizInt (int altura, int largura)
+int** alocaMatrizInt (int altura, int largura)
 {
   int** matriz = malloc (altura * sizeof (int*));
 
@@ -32,7 +34,7 @@ static int** alocaMatrizInt (int altura, int largura)
   return matriz;
 }
 
-static void liberaMatrizInt (int** matriz, int altura)
+void liberaMatrizInt (int** matriz, int altura)
 {
   for (int linha = 0; linha < altura; linha++)
     free (matriz [linha]);
@@ -40,7 +42,7 @@ static void liberaMatrizInt (int** matriz, int altura)
   free (matriz);
 }
 
-static int** criaMascaraBinaria (Imagem3C* img, Imagem3C* bg,
+int** criaMascaraBinaria (Imagem3C* img, Imagem3C* bg,
                                  int altura, int largura)
 {
   /* Mascara binaria: 1 = pixel diferente do fundo, 0 = fundo. */
@@ -76,7 +78,7 @@ static int** criaMascaraBinaria (Imagem3C* img, Imagem3C* bg,
   return mascara;
 }
 
-static void limpaMascara (int** mascara, int altura, int largura)
+void limpaMascara (int** mascara, int altura, int largura)
 {
   /* Um pixel fica branco se pelo menos MIN_VIZINHOS_BRANCOS dos 8 vizinhos
    * forem brancos. A leitura e feita na mascara e a escrita em uma copia,
@@ -149,7 +151,7 @@ int rotulaOBJ (int** mascara, int **rotulos,
   return area;
 }
 
-static void salvaMascaraDebug (int** mascara, int altura, int largura,
+void salvaMascaraDebug (int** mascara, int altura, int largura,
                                char* nomeArquivo)
 {
   /* Visualizacao temporaria: 0 vira preto e 1 vira branco.

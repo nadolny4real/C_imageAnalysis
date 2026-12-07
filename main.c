@@ -24,8 +24,8 @@
 
 #define N_TESTES 1
 
-#define SALVA_INTERMEDIARIOS                                                   \
-  1 /* Flag que diz se devemos salvar as imagens de teste. Desative se for     \
+#define SALVA_INTERMEDIARIOS 1
+/* Flag que diz se devemos salvar as imagens de teste. Desative se for     \
        rodar muitos testes! */
 
 /*============================================================================*/

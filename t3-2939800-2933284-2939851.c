@@ -1,11 +1,9 @@
 /* ICSF13 - 2026-2 - TRABALHO 3                                               */
 
+#include "trabalho3.h"
 #include <stdlib.h>
 
-#include "imagem.h"
-#include "trabalho3.h"
-
-// TEMPORARIO REMOVER --------------
+// REMOVER
 #include <stdio.h>
 
 /* Diferenca minima entre um pixel da imagem e o mesmo pixel do fundo para que
@@ -137,8 +135,8 @@ int rotulaOBJ(int **mascara, int **rotulos, int altura, int largura,
         topo++;
       }
   }
-  if (area > 1000)
-    printf("area = %d \n", area);
+  // if (area > 1000)
+  // printf("area = %d \n", area);
   return area;
 }
 
@@ -158,13 +156,17 @@ void salvaMascaraDebug(int **mascara, int altura, int largura,
 }
 
 void classificaVeiculo(int *contagem, int area) {
+  // MOTO
   if (area > 800 && area < 1000) {
     contagem[0]++;
-  } else if (area < 5000)
+    // MEDIO
+  } else if (area > 2800 && area < 5000)
     contagem[1]++;
-  else if (area < 20000)
+  // LONGO 1
+  else if (area > 4500 && area < 20000)
     contagem[2]++;
-  else
+  // LONGO 2
+  else if (area > 20001)
     contagem[3]++;
 }
 

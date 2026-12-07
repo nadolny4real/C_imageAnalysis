@@ -1,5 +1,5 @@
 ----------------------------------------
-Tempo total: 11139
+Tempo total: 11053
 Veiculos gerados: 18
 Deteccoes falsas: 0
 Nao detectados: 18

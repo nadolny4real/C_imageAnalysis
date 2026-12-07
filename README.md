@@ -46,4 +46,26 @@ Com o retorno da área, podemos classificar o objeto de acordo com seu tamanho e
 
 Documentação do código:
 
+#define LIMIAR_DIFERENCA 30 -  Diferenca minima entre um pixel da imagem e o mesmo pixel do fundo para qu ele seja considerado parte de um veiculo.
 
+#define MIN_VIZINHOS_BRANCOS 4 - Quantidade minima de vizinhos brancos (entre os 8 ao redor) para que um pixel permaneca branco depois da limpeza da mascara.
+
+#define AREA_MINIMA 30 - /*Feito para impedir que contabilizemos ruido na hora de receber um objeto*/
+
+void zeraContagem (int contagem [N_TIPOS_DE_VEICULOS]); - //Garante que a contagem de veiculos vai chegar zerada, para termos certeza que nao vamos retornar lixo.
+
+int** alocaMatrizInt (int altura, int largura); - função auxiliara para alocar uma matriz. 
+
+void liberaMatrizInt (int** matriz, int altura); - da free em uma matriz alocada.
+
+int** criaMascaraBinaria (Imagem3C* img, Imagem3C* bg, int altura, int largura); - responsável por recriar a imagem apenas usando 0s e 1s.
+
+void limpaMascara (int** mascara, int altura, int largura); - limpa a maioria dos ruidos da máscara binária.
+
+int rotulaOBJ (int** mascara, int** rotulos, int altura, int largura, int linhaInicial, int colunaInicial, int id, int* pilha); - vai percorrer o objeto, salvar ele na matriz de rótulos e devolver sua área.
+
+void procuraOBJ(int** mascara, int** rotulos, int altura, int largura, int* pilha, int* contagem); - vai percorrer toda a máscara procurando por um pixel 1 que seja 0 na matriz de rótulos.
+
+void salvaMascaraDebug (int** mascara, int altura, int largura, char* nomeArquivo); - Cria uma representação visual da máscara binária para conferirmos se os testes estão sendo consistêntes.
+
+int contaVeiculos (Imagem3C* img, Imagem3C* bg, int contagem [N_TIPOS_DE_VEICULOS]); - Função principal, que vai retornar uma matriz de classificações de veículos.

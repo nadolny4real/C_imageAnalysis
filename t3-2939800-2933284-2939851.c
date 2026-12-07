@@ -14,13 +14,14 @@
  * pixel permaneca branco depois da limpeza da mascara. */
 #define MIN_VIZINHOS_BRANCOS 4
 
+/*Feito para impedir que contabilizemos ruido na hora de receber um objeto*/
+#define AREA_MINIMA 30
+
 
 //Garante que a contagem de veiculos vai chegar zerada, para termos certeza que nao vamos retornar lixo.
 void zeraContagem (int contagem [N_TIPOS_DE_VEICULOS])
 {
-  /* O main nao inicializa o vetor e compara os valores depois, entao todas as
-   * posicoes precisam estar definidas. */
-  for (int tipo = 0; tipo < N_TIPOS_DE_VEICULOS; tipo++)
+   for (int tipo = 0; tipo < N_TIPOS_DE_VEICULOS; tipo++)
     contagem [tipo] = 0;
 }
 
@@ -175,7 +176,9 @@ void procuraOBJ(int** mascara, int** rotulos, int altura, int largura, int* pilh
       if(mascara[i][j] == 1 && rotulos[i][j] == 0){
         idComponentes++;
         int area =  rotulaOBJ(mascara, rotulos, altura, largura, i, j, idComponentes, pilha); 
-        
+        if (area >= AREA_MINIMA){
+
+        }
       }
 }
 

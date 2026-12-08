@@ -15,7 +15,7 @@
 #define MIN_VIZINHOS_BRANCOS 4
 
 /*Feito para impedir que contabilizemos ruido na hora de receber um objeto*/
-#define AREA_MINIMA 30
+#define AREA_MINIMA 300
 
 // Garante que a contagem de veiculos vai chegar zerada, para termos certeza que
 // nao vamos retornar lixo.
@@ -157,17 +157,18 @@ void salvaMascaraDebug(int **mascara, int altura, int largura,
 
 void classificaVeiculo(int *contagem, int area) {
   // MOTO
-  if (area > 800 && area < 1000) {
+  if (area >= 800 && area < 1500) {
     contagem[0]++;
     // MEDIO
-  } else if (area > 2800 && area < 5000)
+  } else if (area >= 1500 && area < 8000) {
     contagem[1]++;
-  // LONGO 1
-  else if (area > 4500 && area < 20000)
+    // LONGO 1
+  } else if (area >= 8000 && area < 20000) {
     contagem[2]++;
-  // LONGO 2
-  else if (area > 20001)
+    // LONGO 2
+  } else if (area >= 20000) {
     contagem[3]++;
+  }
 }
 
 void procuraOBJ(int **mascara, int **rotulos, int altura, int largura,

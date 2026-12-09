@@ -156,6 +156,6 @@ A área devolvida por `rotulaOBJ()` é usada para classificar o veículo de acor
 
 ## Equipe
 
-- [Nome 1]
-- [Nome 2]
-- [Nome 3]
+- João Vitor Nadolny
+- Lucas
+- Sophia

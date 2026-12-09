@@ -214,5 +214,5 @@ int contaVeiculos(Imagem3C *img, Imagem3C *bg,
   liberaMatrizInt(rotulos, altura);
 
   free(pilha);
-  return 0;
+  return contagem[0] + contagem[1] + contagem[2] + contagem[3];
 }

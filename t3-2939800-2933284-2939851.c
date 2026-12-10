@@ -1,5 +1,6 @@
 /* ICSF13 - 2026-2 - TRABALHO 3                                               */
-/*João Vitor Nadolny, 2939800 - Lucas Costa de Souza, 2933284 - Sophia Bogeski Golpian, 2939851*/
+/*João Vitor Nadolny, 2939800 - Lucas Costa de Souza, 2933284 - Sophia Bogeski
+ * Golpian, 2939851*/
 #include "trabalho3.h"
 #include <stdlib.h>
 
@@ -15,8 +16,8 @@
 #define AREA_MINIMA 300
 
 /* Dimensoes minimas da bounding box para considerar um componente como veiculo.
- * Evita falsos positivos de ruido fino/comprido (ex.: faixa 328x7 com area 1231)
- * que passam no filtro de area. Motos reais observadas: ~60x26. */
+ * Evita falsos positivos de ruido fino/comprido (ex.: faixa 328x7 com area
+ * 1231) que passam no filtro de area. Motos reais observadas: ~60x26. */
 #define LARGURA_MINIMA_CAIXA 15
 #define ALTURA_MINIMA_CAIXA 15
 
@@ -27,6 +28,7 @@ void zeraContagem(int contagem[N_TIPOS_DE_VEICULOS]) {
     contagem[tipo] = 0;
 }
 
+// Realiza o alocamento dinamico da matriz
 int **alocaMatrizInt(int altura, int largura) {
   int **matriz = malloc(altura * sizeof(int *));
 
@@ -36,6 +38,7 @@ int **alocaMatrizInt(int altura, int largura) {
   return matriz;
 }
 
+// Realiza a liberação da matriz
 void liberaMatrizInt(int **matriz, int altura) {
   for (int linha = 0; linha < altura; linha++)
     free(matriz[linha]);
@@ -109,65 +112,72 @@ void limpaMascara(int **mascara, int altura, int largura) {
   liberaMatrizInt(mascaraAuxiliar, altura);
 }
 
+// Rotula todos os pixels conectados a partir de (linhaInicial, colunaInicial)
+// usando busca em profundidade (DFS) Também calcula a área do objeto e os
+// limites do retângulo (min/max)
 int rotulaOBJ(int **mascara, int **rotulos, int altura, int largura,
               int linhaInicial, int colunaInicial, int id, int *pilha,
               int *minL, int *maxL, int *minC, int *maxC) {
   int topo = 0, area = 0;
 
+  // Inicia os limites do objeto no pixel de partida
   *minL = linhaInicial;
   *maxL = linhaInicial;
   *minC = colunaInicial;
   *maxC = colunaInicial;
 
+  // Marca o pixel inicial e empilha sua posição linearizada
   rotulos[linhaInicial][colunaInicial] = id;
   pilha[topo] = linhaInicial * largura + colunaInicial;
   topo++;
+
   while (topo > 0) {
+    // Desempilha o próximo pixel e converte o índice 1D de volta para (linha,
+    // coluna)
     topo--;
     int indice = pilha[topo];
     int linha = indice / largura;
     int coluna = indice % largura;
-    area++;
-    if (linha < *minL) *minL = linha;
-    if (linha > *maxL) *maxL = linha;
-    if (coluna < *minC) *minC = coluna;
-    if (coluna > *maxC) *maxC = coluna;
 
-      for (int dl = -1; dl <= 1; dl++)
+    area++;
+
+    // Atualiza os limites caso o pixel atual expanda as bordas do objeto
+    if (linha < *minL)
+      *minL = linha;
+    if (linha > *maxL)
+      *maxL = linha;
+    if (coluna < *minC)
+      *minC = coluna;
+    if (coluna > *maxC)
+      *maxC = coluna;
+
+    // Percorre os 8 vizinhos ao redor do pixel atual
+    for (int dl = -1; dl <= 1; dl++)
       for (int dc = -1; dc <= 1; dc++) {
         if (dl == 0 && dc == 0)
           continue;
+
         int nl = linha + dl;
         int nc = coluna + dc;
+
+        // Ignora se sair dos limites da matriz
         if (nl < 0 || nl >= altura || nc < 0 || nc >= largura)
           continue;
+        // Ignora se não fizer parte do objeto ou se já tiver sido rotulado
         if (mascara[nl][nc] != 1)
           continue;
+        // Ignora se o pixel já foi rotulado
         if (rotulos[nl][nc] != 0)
           continue;
+
+        // Marca o vizinho e empilha para visitar depois
         rotulos[nl][nc] = id;
         pilha[topo] = nl * largura + nc;
         topo++;
       }
   }
-  // if (area > 1000)
-  // printf("area = %d \n", area);
+
   return area;
-}
-
-void salvaMascaraDebug(int **mascara, int altura, int largura,
-                       char *nomeArquivo) {
-  /* Visualizacao temporaria: 0 vira preto e 1 vira branco.
-   * Serve apenas para depuracao e deve ser removida no final. */
-  Imagem1C *imagemDebug = criaImagem1C(largura, altura);
-
-  for (int linha = 0; linha < altura; linha++)
-    for (int coluna = 0; coluna < largura; coluna++)
-      imagemDebug->dados[linha][coluna] =
-          (mascara[linha][coluna] != 0) ? 255 : 0;
-
-  salvaImagem1C(imagemDebug, nomeArquivo);
-  destroiImagem1C(imagemDebug);
 }
 
 void classificaVeiculo(int *contagem, int area, int larguraCaixa) {
@@ -176,20 +186,22 @@ void classificaVeiculo(int *contagem, int area, int larguraCaixa) {
    * entao a AREA cai e pode parecer LONGO. A bbox mantem o tamanho externo:
    * LONGO ~278-280 px, LONGO2 ~355-358 px. */
   if (area >= 800 && area < 1500) {
-    contagem[0]++;                 // moto
+    contagem[0]++; // moto
   } else if (area >= 1500 && area < 8000) {
-    contagem[1]++;                 // medio
+    contagem[1]++; // medio
   } else if (area >= 20000 || larguraCaixa >= 320) {
-    contagem[3]++;                 // longo2 (area normal ou bbox larga)
+    contagem[3]++; // longo2 (area normal ou bbox larga)
   } else if (area >= 8000) {
-    contagem[2]++;                 // longo
+    contagem[2]++; // longo
   }
 }
 
+// Passa pela imagem inteira procurando objetos novos e manda os grandes pra
+// classificação.
 void procuraOBJ(int **mascara, int **rotulos, int altura, int largura,
                 int *pilha, int *contagem) {
 
-  int idComponentes = 0;
+  int idComponentes = 0; // Conta quantos objetos diferentes já achamos
   for (int i = 0; i < altura; i++)
     for (int j = 0; j < largura; j++)
       if (mascara[i][j] == 1 && rotulos[i][j] == 0) {
@@ -200,16 +212,21 @@ void procuraOBJ(int **mascara, int **rotulos, int altura, int largura,
 
         int area = rotulaOBJ(mascara, rotulos, altura, largura, i, j,
                              idComponentes, pilha, &minL, &maxL, &minC, &maxC);
+
+        // Filtra ruídos pela área total antes de calcular as dimensões da caixa
         if (area >= AREA_MINIMA) {
           int larguraCaixa = (maxC - minC + 1);
           int alturaCaixa = (maxL - minL + 1);
+          // Exige largura e altura mínimas para considerar como veículo válido
           if (larguraCaixa >= LARGURA_MINIMA_CAIXA &&
-            alturaCaixa >= ALTURA_MINIMA_CAIXA)
+              alturaCaixa >= ALTURA_MINIMA_CAIXA)
             classificaVeiculo(contagem, area, larguraCaixa);
         }
       }
 }
 
+// Gera a máscara do quadro, identifica/classifica objetos, libera memória e
+// retorna o total.
 int contaVeiculos(Imagem3C *img, Imagem3C *bg,
                   int contagem[N_TIPOS_DE_VEICULOS]) {
   int altura = (int)img->altura;
@@ -217,20 +234,20 @@ int contaVeiculos(Imagem3C *img, Imagem3C *bg,
 
   zeraContagem(contagem);
 
+  // Cria e limpa a máscara binária comparando imagem atual com o fundo
   int **mascara = criaMascaraBinaria(img, bg, altura, largura);
-
   limpaMascara(mascara, altura, largura);
 
+  // Inicializa matriz de rótulos com 0 para indicar pixels ainda não visitados
   int **rotulos = alocaMatrizInt(altura, largura);
   for (int i = 0; i < altura; i++)
     for (int j = 0; j < largura; j++)
       rotulos[i][j] = 0;
 
+  // Aloca pilha com capacidade para todos os pixels
   int *pilha = malloc(altura * largura * sizeof(int));
 
   procuraOBJ(mascara, rotulos, altura, largura, pilha, contagem);
-
-  salvaMascaraDebug(mascara, altura, largura, "TesteMascaraBinaria.bmp");
 
   liberaMatrizInt(mascara, altura);
 

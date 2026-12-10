@@ -49,10 +49,9 @@ Detalhes da implementação:
 - Os pixels da borda não são alterados, pois não possuem os 8 vizinhos dentro da imagem.
 
 <p align="center">
-  <img width="55%" alt="Exemplo da contagem de vizinhos na limpeza da máscara" src="https://github.com/user-attachments/assets/cbee8bb7-dd58-49f9-9999-fcd254706382" />
+  <img width="48%" alt="Exemplo da contagem de vizinhos na limpeza da máscara" src="https://github.com/user-attachments/assets/cbee8bb7-dd58-49f9-9999-fcd254706382" />
+  <img width="48%" alt="Teste Máscara Binária" src="https://github.com/user-attachments/files/36164435/TesteMascaraBinaria.bmp" />
 </p>
-
-[Exemplo da máscara binária já limpa]
 
 ### 3. Rotulagem dos objetos
 

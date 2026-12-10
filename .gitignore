@@ -1,0 +1,18 @@
+# Compilados/artefatos locais
+programa
+programa_static
+*.o
+obj/
+bin/
+
+# Saidas/depuracao geradas em execucao
+out.txt
+mask.txt
+TesteMascaraBinaria.bmp
+teste*.bmp
+
+# IDE/editor
+.crproject.json
+*.cbp
+*.depend
+*.layout

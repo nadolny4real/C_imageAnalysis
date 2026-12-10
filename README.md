@@ -21,7 +21,7 @@ flowchart TD
     B --> C[Máscara binária]
     C --> D[Limpeza da máscara]
     D --> E[Rotulagem dos componentes]
-    E --> F[Cálculo da área de cada componente]
+    E --> F[Cálculo da área e da bounding box]
     F --> G[Classificação por tamanho]
     G --> H[Contagem por categoria]
 ```
@@ -75,7 +75,9 @@ Detalhes da implementação:
 Com a máscara limpa, é preciso identificar cada objeto individualmente. Para isso:
 
 - `procuraOBJ()` percorre a máscara até encontrar um pixel `1` que ainda não tenha rótulo.
-- Quando encontra, chama `rotulaOBJ()`, que percorre **todo o objeto conectado** a partir desse pixel (a *semente*), rotula cada pixel com o id do objeto e **devolve a área** encontrada.
+- Quando encontra, chama `rotulaOBJ()`, que percorre **todo o objeto conectado** a partir desse pixel (a *semente*), rotula cada pixel com o id do objeto e calcula a **área** e a **bounding box** (menor/maior linha e coluna ocupadas pelo componente).
+
+Além da área (quantidade de pixels do componente), a bounding box é útil porque guarda o tamanho externo do objeto: a largura da caixa é `maxC - minC + 1` e a altura é `maxL - minL + 1`. Mesmo quando a máscara fica com "buracos" internos, a caixa continua representando os limites ocupados pelo veículo.
 
 A semente e os demais pixels são guardados na pilha como um único número, obtido por **achatamento da matriz**:
 
@@ -92,9 +94,9 @@ coluna = indice % largura;
 A pilha funciona como uma pilha de pratos: o último pixel colocado é o primeiro a sair.
 
 1. A semente é marcada na matriz de rótulos e colocada na pilha.
-2. Enquanto a pilha não estiver vazia, o pixel do topo é retirado, a área é incrementada e seus 8 vizinhos são examinados.
+2. Enquanto a pilha não estiver vazia, o pixel do topo é retirado, a área é incrementada, os limites da bounding box são atualizados e os 8 vizinhos são examinados.
 3. Todo vizinho que seja `1` na máscara e ainda `0` na matriz de rótulos é rotulado e colocado na pilha.
-4. Quando a pilha esvazia, o objeto inteiro foi percorrido e a área é devolvida.
+4. Quando a pilha esvazia, o objeto inteiro foi percorrido e a área/bounding box são devolvidas.
 
 Como o pixel é rotulado no momento em que entra na pilha, nenhum pixel é empilhado duas vezes. Por isso uma pilha de tamanho `altura × largura`, alocada uma única vez em `contaVeiculos()` e reaproveitada entre os objetos, é sempre suficiente.
 
@@ -104,9 +106,13 @@ Como o pixel é rotulado no momento em que entra na pilha, nenhum pixel é empil
 
 ### 4. Classificação por tamanho
 
-A área devolvida por `rotulaOBJ()` é usada para classificar o veículo. Além da área, também usamos a **largura da bounding box (bbox)** do componente (diferença entre a maior e a menor coluna ocupada pelo objeto).
+A área devolvida por `rotulaOBJ()` é usada para classificar o veículo. Além da área, também usamos a **largura da bounding box (bbox)** do componente.
 
-Por que a bbox foi necessária: alguns caminhões `longo2` têm cor parecida com a estrada, então parte dos pixels fica abaixo do limiar e não entra na máscara. Isso reduz a área (o componente fica "esburacado"), mas não divide o objeto e não muda seu tamanho externo. Nesses casos, um `longo2` podia cair na faixa de `longo`.
+A bbox é calculada durante a rotulagem: ao visitar cada pixel do objeto, guardamos os limites `minL/maxL/minC/maxC`. No fim:
+- `larguraCaixa = maxC - minC + 1`
+- `alturaCaixa = maxL - minL + 1`
+
+Por que a bbox foi necessária: alguns caminhões `longo2` têm cor parecida com a estrada, então parte dos pixels fica abaixo do limiar e não entra na máscara. Isso reduz a área (o componente fica "esburacado"), mas não divide o objeto e não muda muito seu tamanho externo. Nesses casos, um `longo2` podia cair na faixa de `longo` se a decisão fosse só pela área.
 
 Como ficou a regra:
 - `moto`: área entre 800 e 1499.
@@ -145,7 +151,6 @@ Medidas observadas nos testes (aproximadas): `longo` largura ~278-280 px; `longo
 | `int rotulaOBJ(int** mascara, int** rotulos, int altura, int largura, int linhaInicial, int colunaInicial, int id, int* pilha, int* minL, int* maxL, int* minC, int* maxC)` | Percorre um objeto conectado (DFS iterativa com pilha), rotula seus pixels, calcula a área e também preenche a bounding box (min/max de linha e coluna). |
 | `void procuraOBJ(int** mascara, int** rotulos, int altura, int largura, int* pilha, int* contagem)` | Percorre a máscara procurando pixels `1` ainda sem rótulo, chama `rotulaOBJ()` para cada novo objeto, aplica os filtros e chama a classificação. |
 | `void classificaVeiculo(int *contagem, int area, int larguraCaixa)` | Classifica o componente por tipo (moto/médio/longo/longo2) usando área e largura da bbox. |
-| `void salvaMascaraDebug(int** mascara, int altura, int largura, char* nomeArquivo)` | Salva a máscara como imagem (preto = fundo, branco = objeto). Usada apenas na depuração, para conferir se os resultados estão consistentes. |
 
 ---
 
@@ -188,7 +193,6 @@ Seguimos o guia em etapas: primeiro a máscara binária (`img` x `bg`), depois a
 - Veículos que se tocam na imagem podem formar um único componente conectado e serem contados como um só.
 - `LIMIAR_DIFERENCA`, `MIN_VIZINHOS_BRANCOS`, `AREA_MINIMA` e as faixas de classificação são valores fixos; mudanças fortes de iluminação ou cores muito próximas ao fundo podem exigir ajuste.
 - A limpeza da máscara não altera os pixels da borda da imagem.
-- `salvaMascaraDebug()` ainda é chamada dentro de `contaVeiculos()` (útil para depuração, mas gera arquivo a cada execução).
 
 ---
 

@@ -9,7 +9,7 @@ O objetivo do trabalho é implementar a função `contaVeiculos()`, que recebe u
 </p>
 <p align="center"><em>Exemplo de imagem de entrada.</em></p>
 
-> **Estado da implementação:** a versão atual contém a segmentação da imagem, a limpeza da máscara binária e a rotulagem dos componentes conectados. A classificação por tamanho e a atualização das contagens ainda não foram concluídas. Essa distinção é detalhada na seção [Estado atual](#estado-atual).
+> **Estado da implementação:** o pipeline principal está implementado: máscara binária, limpeza, rotulagem de componentes conectados (com cálculo de área e bounding box), classificação por tipo e retorno do total de veículos. A seção [Estado atual](#estado-atual) resume o que foi concluído e as dificuldades encontradas.
 
 ## Visão geral
 
@@ -104,13 +104,19 @@ Como o pixel é rotulado no momento em que entra na pilha, nenhum pixel é empil
 
 ### 4. Classificação por tamanho
 
-> **Em desenvolvimento:** esta etapa ainda não foi implementada (veja [Estado atual](#estado-atual)). Abaixo está o comportamento planejado.
+A área devolvida por `rotulaOBJ()` é usada para classificar o veículo. Além da área, também usamos a **largura da bounding box (bbox)** do componente (diferença entre a maior e a menor coluna ocupada pelo objeto).
 
-A área devolvida por `rotulaOBJ()` é usada para classificar o veículo de acordo com seu tamanho estimado. Objetos com área menor que `AREA_MINIMA` são descartados, pois são considerados ruído.
+Por que a bbox foi necessária: alguns caminhões `longo2` têm cor parecida com a estrada, então parte dos pixels fica abaixo do limiar e não entra na máscara. Isso reduz a área (o componente fica "esburacado"), mas não divide o objeto e não muda seu tamanho externo. Nesses casos, um `longo2` podia cair na faixa de `longo`.
 
-[Tabela com as faixas de área de cada tipo de veículo]
+Como ficou a regra:
+- `moto`: área entre 800 e 1499.
+- `medio`: área entre 1500 e 7999.
+- `longo2`: área >= 20000 **ou** largura da bbox >= 320 px (cobre o caso do longo2 com área reduzida).
+- `longo`: área >= 8000 (demais casos grandes).
 
-[Exemplo do resultado da classificação]
+Antes de classificar, componentes com área menor que `AREA_MINIMA` ou com bbox muito pequena (`largura < 15` ou `altura < 15`) são descartados como ruído. Esse filtro por dimensão da bbox também removeu um falso positivo fino/comprido (ex.: 328x7 px, área 1231) que passava no mínimo de área.
+
+Medidas observadas nos testes (aproximadas): `longo` largura ~278-280 px; `longo2` largura ~355-358 px; `medio` ~96-110 px; motos ~60x26 px.
 
 ---
 
@@ -122,35 +128,67 @@ A área devolvida por `rotulaOBJ()` é usada para classificar o veículo de acor
 |---|---|---|
 | `LIMIAR_DIFERENCA` | 30 | Diferença mínima entre um pixel da imagem e o mesmo pixel do fundo para que seja considerado parte de um veículo. |
 | `MIN_VIZINHOS_BRANCOS` | 4 | Quantidade mínima de vizinhos brancos (entre os 8 ao redor) para que um pixel permaneça branco após a limpeza da máscara. |
-| `AREA_MINIMA` | 30 | Área mínima para que um objeto seja contabilizado. Evita contar ruído como veículo. |
+| `AREA_MINIMA` | 300 | Área mínima para que um objeto seja considerado na contagem/classificação. Ajuda a descartar ruído pequeno. |
+| `LARGURA_MINIMA_CAIXA` | 15 | Largura mínima da bounding box para aceitar o componente como veículo. |
+| `ALTURA_MINIMA_CAIXA` | 15 | Altura mínima da bounding box para aceitar o componente como veículo. |
 
 ### Funções
 
 | Função | Descrição |
 |---|---|
-| `int contaVeiculos(Imagem3C* img, Imagem3C* bg, int contagem[N_TIPOS_DE_VEICULOS])` | **Função principal.** Executa todo o processamento e preenche o vetor `contagem` com a quantidade de veículos de cada tipo. [Descrever o valor de retorno conforme o enunciado] |
+| `int contaVeiculos(Imagem3C* img, Imagem3C* bg, int contagem[N_TIPOS_DE_VEICULOS])` | **Função principal.** Zera a contagem, cria/limpa a máscara, rotula os componentes, classifica os veículos e retorna o total (`contagem[0] + contagem[1] + contagem[2] + contagem[3]`). |
 | `void zeraContagem(int contagem[N_TIPOS_DE_VEICULOS])` | Zera o vetor de contagem, garantindo que ele não contenha lixo de memória. |
 | `int** alocaMatrizInt(int altura, int largura)` | Função auxiliar que aloca uma matriz de inteiros. |
 | `void liberaMatrizInt(int** matriz, int altura)` | Libera (`free`) uma matriz alocada por `alocaMatrizInt()`. |
 | `int** criaMascaraBinaria(Imagem3C* img, Imagem3C* bg, int altura, int largura)` | Cria a máscara binária comparando a imagem com o fundo (maior diferença entre canais). |
 | `void limpaMascara(int** mascara, int altura, int largura)` | Remove grande parte do ruído da máscara usando a contagem de vizinhos brancos. |
-| `int rotulaOBJ(int** mascara, int** rotulos, int altura, int largura, int linhaInicial, int colunaInicial, int id, int* pilha)` | Percorre um objeto a partir da semente, rotula seus pixels na matriz de rótulos e devolve sua área. |
-| `void procuraOBJ(int** mascara, int** rotulos, int altura, int largura, int* pilha, int* contagem)` | Percorre a máscara procurando pixels `1` ainda sem rótulo e chama `rotulaOBJ()` para cada novo objeto. |
+| `int rotulaOBJ(int** mascara, int** rotulos, int altura, int largura, int linhaInicial, int colunaInicial, int id, int* pilha, int* minL, int* maxL, int* minC, int* maxC)` | Percorre um objeto conectado (DFS iterativa com pilha), rotula seus pixels, calcula a área e também preenche a bounding box (min/max de linha e coluna). |
+| `void procuraOBJ(int** mascara, int** rotulos, int altura, int largura, int* pilha, int* contagem)` | Percorre a máscara procurando pixels `1` ainda sem rótulo, chama `rotulaOBJ()` para cada novo objeto, aplica os filtros e chama a classificação. |
+| `void classificaVeiculo(int *contagem, int area, int larguraCaixa)` | Classifica o componente por tipo (moto/médio/longo/longo2) usando área e largura da bbox. |
 | `void salvaMascaraDebug(int** mascara, int altura, int largura, char* nomeArquivo)` | Salva a máscara como imagem (preto = fundo, branco = objeto). Usada apenas na depuração, para conferir se os resultados estão consistentes. |
 
 ---
 
 ## Como compilar e executar
 
-[Comandos de compilação e execução do projeto]
+```bash
+make
+./programa
+```
+
+O `main.c` do repositório é o programa de testes (gera casos, compara com o gabarito e escreve `out.txt`). Para rodar mais casos, altere `N_TESTES` no `main.c` (e desative `SALVA_INTERMEDIARIOS` se for rodar muitos testes).
+
+## Estado atual
+
+### O que já foi feito
+
+- Implementação do pipeline completo em `t3-2939800-2933284-2939851.c`: comparação com fundo, máscara binária, limpeza, rotulagem por componentes conectados (8-vizinhos, pilha iterativa), filtro por área/dimensão da bbox, classificação por tipo e retorno do total.
+- Ajustes de calibração feitos durante os testes: `AREA_MINIMA` passou de 30 para 300 (reduz ruído pequeno) e as faixas de classificação foram ajustadas para remover buracos/sobreposição.
+- Correção do caso dos caminhões `longo2` com área reduzida: a classificação passou a considerar também a largura da bbox.
+- Correção de falso positivo no teste 128: um ruído fino/comprido (328x7, área 1231) entrava como moto; foi adicionado filtro mínimo de largura/altura da bbox (15x15).
+- Correção do retorno de `contaVeiculos` para devolver a soma das contagens.
+
+### Como foi o processo
+
+Seguimos o guia em etapas: primeiro a máscara binária (`img` x `bg`), depois a limpeza, depois a rotulagem e, por fim, a classificação/contagem. A cada etapa testávamos com o `main.c` para ver se o comportamento fazia sentido antes de avançar. A parte de rotulagem foi implementada com DFS iterativa (pilha explícita) para evitar recursão profunda, e a pilha foi reaproveitada com índice linear (`linha * largura + coluna`).
+
+### Dificuldades encontradas
+
+- **Escolha do critério da máscara:** a média dos canais "diluía" mudanças e gerava falhas; a maior diferença entre canais funcionou melhor.
+- **Ruído na máscara:** mesmo com a máscara binária, sobravam pixels isolados; a limpeza por vizinhança ajudou, mas exigiu cuidado para não depender da ordem de varredura (uso de máscara auxiliar).
+- **Caminhões longo2 classificados como longo:** alguns `longo2` tinham cor parecida com a estrada, então perdiam pixels na máscara e a área caía. A bbox resolveu porque o tamanho externo continuava correto.
+- **Falso positivo de moto (teste 128):** um artefato fino/comprido passou pelo mínimo de área; o filtro por dimensões mínimas da bbox removeu esse caso.
+- **Retorno da função:** o total detectado dependia do valor retornado por `contaVeiculos`; ao retornar a soma das contagens, o total passou a bater com a classificação.
+- **Calibração de limiares:** os limites (diferença, vizinhos, área mínima e faixas) precisaram ser validados com vários testes, pois mudanças pequenas podiam criar falsos positivos ou perdas.
 
 ---
 
 ## Limitações conhecidas
 
-- Veículos que se tocam na imagem formam um único objeto conectado e são contados como um só.
-- `LIMIAR_DIFERENCA`, `MIN_VIZINHOS_BRANCOS` e `AREA_MINIMA` são valores fixos; mudanças fortes de iluminação entre o fundo e a imagem podem gerar falsos positivos.
+- Veículos que se tocam na imagem podem formar um único componente conectado e serem contados como um só.
+- `LIMIAR_DIFERENCA`, `MIN_VIZINHOS_BRANCOS`, `AREA_MINIMA` e as faixas de classificação são valores fixos; mudanças fortes de iluminação ou cores muito próximas ao fundo podem exigir ajuste.
 - A limpeza da máscara não altera os pixels da borda da imagem.
+- `salvaMascaraDebug()` ainda é chamada dentro de `contaVeiculos()` (útil para depuração, mas gera arquivo a cada execução).
 
 ---
 

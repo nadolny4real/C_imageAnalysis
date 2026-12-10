@@ -3,9 +3,6 @@
 #include "trabalho3.h"
 #include <stdlib.h>
 
-// REMOVER
-#include <stdio.h>
-
 /* Diferenca minima entre um pixel da imagem e o mesmo pixel do fundo para que
  * ele seja considerado parte de um veiculo. */
 #define LIMIAR_DIFERENCA 30
@@ -206,11 +203,8 @@ void procuraOBJ(int **mascara, int **rotulos, int altura, int largura,
         if (area >= AREA_MINIMA) {
           int larguraCaixa = (maxC - minC + 1);
           int alturaCaixa = (maxL - minL + 1);
-
-          /* Filtra ruido fino/comprido (ex.: 328x7, area 1231) que passa no
-           * minimo de area mas nao tem formato de veiculo. */
           if (larguraCaixa >= LARGURA_MINIMA_CAIXA &&
-              alturaCaixa >= ALTURA_MINIMA_CAIXA)
+            alturaCaixa >= ALTURA_MINIMA_CAIXA)
             classificaVeiculo(contagem, area, larguraCaixa);
         }
       }

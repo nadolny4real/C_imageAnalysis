@@ -17,6 +17,12 @@
 /*Feito para impedir que contabilizemos ruido na hora de receber um objeto*/
 #define AREA_MINIMA 300
 
+/* Dimensoes minimas da bounding box para considerar um componente como veiculo.
+ * Evita falsos positivos de ruido fino/comprido (ex.: faixa 328x7 com area 1231)
+ * que passam no filtro de area. Motos reais observadas: ~60x26. */
+#define LARGURA_MINIMA_CAIXA 15
+#define ALTURA_MINIMA_CAIXA 15
+
 // Garante que a contagem de veiculos vai chegar zerada, para termos certeza que
 // nao vamos retornar lixo.
 void zeraContagem(int contagem[N_TIPOS_DE_VEICULOS]) {
@@ -168,35 +174,19 @@ void salvaMascaraDebug(int **mascara, int altura, int largura,
 }
 
 void classificaVeiculo(int *contagem, int area, int larguraCaixa) {
-  /* TODO (bbox): use larguraCaixa (maxC-minC+1) para ajudar na classificacao.
-   *
-   * Por que: alguns LONGO2 ficam com a mascara "esburacada" (cor parecida com
-   * a estrada, diff < LIMIAR_DIFERENCA), entao a AREA cai e pode parecer LONGO.
-   * Mas a bbox (tamanho externo) continua grande.
-   *
-   * Medidas observadas:
-   * - LONGO  real: largura bbox ~278-280 px
-   * - LONGO2 real: largura bbox ~355-358 px (mesmo quando a area cai para ~12k-19k)
-   * - MEDIO:      largura bbox ~96-110 px
-   *
-   * Dica de regra segura:
-   * - mantenha moto/medio por area;
-   * - considere LONGO2 se area >= 20000 OU larguraCaixa >= 320;
-   * - caso contrario, se area >= 8000, e LONGO.
-   *
-   * Implemente abaixo (por enquanto esta igual ao criterio antigo, so por area): */
-
-if (area >= 800 && area < 1500) {
-  contagem[0]++;                 // moto
-} else if (area >= 1500 && area < 8000) {
-  contagem[1]++;                 // medio
-} else if (area >= 20000 || larguraCaixa >= 320) {
-  contagem[3]++;                 // longo2
-} else if (area >= 8000) {
-  contagem[2]++;                 // longo
-}
-  /* (larguraCaixa recebido para voce usar na regra acima) */
-  (void)larguraCaixa;
+  /* Classificacao por area + largura da bbox.
+   * Alguns LONGO2 ficam "esburacados" na mascara (cor parecida com a estrada),
+   * entao a AREA cai e pode parecer LONGO. A bbox mantem o tamanho externo:
+   * LONGO ~278-280 px, LONGO2 ~355-358 px. */
+  if (area >= 800 && area < 1500) {
+    contagem[0]++;                 // moto
+  } else if (area >= 1500 && area < 8000) {
+    contagem[1]++;                 // medio
+  } else if (area >= 20000 || larguraCaixa >= 320) {
+    contagem[3]++;                 // longo2 (area normal ou bbox larga)
+  } else if (area >= 8000) {
+    contagem[2]++;                 // longo
+  }
 }
 
 void procuraOBJ(int **mascara, int **rotulos, int altura, int largura,
@@ -208,16 +198,20 @@ void procuraOBJ(int **mascara, int **rotulos, int altura, int largura,
       if (mascara[i][j] == 1 && rotulos[i][j] == 0) {
         idComponentes++;
 
-        /* TODO (bbox): declare as variaveis da bbox aqui (minL, maxL, minC, maxC)
-         * e passe os enderecos (&minL, &maxL, &minC, &maxC) para rotulaOBJ.
-         * Depois calcule larguraCaixa = (maxC - minC + 1) e passe para classificaVeiculo. */
-        int minL = 0, maxL = 0, minC = 0, maxC = 0; /* valores iniciais temporarios */
+        /* Bbox do componente (preenchida por rotulaOBJ). */
+        int minL = 0, maxL = 0, minC = 0, maxC = 0;
 
         int area = rotulaOBJ(mascara, rotulos, altura, largura, i, j,
                              idComponentes, pilha, &minL, &maxL, &minC, &maxC);
         if (area >= AREA_MINIMA) {
           int larguraCaixa = (maxC - minC + 1);
-          classificaVeiculo(contagem, area, larguraCaixa);
+          int alturaCaixa = (maxL - minL + 1);
+
+          /* Filtra ruido fino/comprido (ex.: 328x7, area 1231) que passa no
+           * minimo de area mas nao tem formato de veiculo. */
+          if (larguraCaixa >= LARGURA_MINIMA_CAIXA &&
+              alturaCaixa >= ALTURA_MINIMA_CAIXA)
+            classificaVeiculo(contagem, area, larguraCaixa);
         }
       }
 }

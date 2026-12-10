@@ -195,5 +195,5 @@ Seguimos o guia em etapas: primeiro a máscara binária (`img` x `bg`), depois a
 ## Equipe
 
 - João Vitor Nadolny
-- Lucas
-- Sophia
+- Lucas Costa de Souza
+- Sophia Bogeski Golpian

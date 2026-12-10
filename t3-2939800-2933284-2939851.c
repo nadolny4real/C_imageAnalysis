@@ -1,5 +1,5 @@
 /* ICSF13 - 2026-2 - TRABALHO 3                                               */
-
+/*João Vitor Nadolny, 2939800 - Lucas Costa de Souza, 2933284 - Sophia Bogeski Golpian, 2939851*/
 #include "trabalho3.h"
 #include <stdlib.h>
 

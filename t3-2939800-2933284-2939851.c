@@ -107,8 +107,15 @@ void limpaMascara(int **mascara, int altura, int largura) {
 }
 
 int rotulaOBJ(int **mascara, int **rotulos, int altura, int largura,
-              int linhaInicial, int colunaInicial, int id, int *pilha) {
+              int linhaInicial, int colunaInicial, int id, int *pilha,
+              int *minL, int *maxL, int *minC, int *maxC) {
   int topo = 0, area = 0;
+
+  *minL = linhaInicial;
+  *maxL = linhaInicial;
+  *minC = colunaInicial;
+  *maxC = colunaInicial;
+
   rotulos[linhaInicial][colunaInicial] = id;
   pilha[topo] = linhaInicial * largura + colunaInicial;
   topo++;
@@ -118,7 +125,12 @@ int rotulaOBJ(int **mascara, int **rotulos, int altura, int largura,
     int linha = indice / largura;
     int coluna = indice % largura;
     area++;
-    for (int dl = -1; dl <= 1; dl++)
+    if (linha < *minL) *minL = linha;
+    if (linha > *maxL) *maxL = linha;
+    if (coluna < *minC) *minC = coluna;
+    if (coluna > *maxC) *maxC = coluna;
+
+      for (int dl = -1; dl <= 1; dl++)
       for (int dc = -1; dc <= 1; dc++) {
         if (dl == 0 && dc == 0)
           continue;
@@ -155,20 +167,36 @@ void salvaMascaraDebug(int **mascara, int altura, int largura,
   destroiImagem1C(imagemDebug);
 }
 
-void classificaVeiculo(int *contagem, int area) {
-  // MOTO
-  if (area >= 800 && area < 1500) {
-    contagem[0]++;
-    // MEDIO
-  } else if (area >= 1500 && area < 8000) {
-    contagem[1]++;
-    // LONGO 1
-  } else if (area >= 8000 && area < 20000) {
-    contagem[2]++;
-    // LONGO 2
-  } else if (area >= 20000) {
-    contagem[3]++;
-  }
+void classificaVeiculo(int *contagem, int area, int larguraCaixa) {
+  /* TODO (bbox): use larguraCaixa (maxC-minC+1) para ajudar na classificacao.
+   *
+   * Por que: alguns LONGO2 ficam com a mascara "esburacada" (cor parecida com
+   * a estrada, diff < LIMIAR_DIFERENCA), entao a AREA cai e pode parecer LONGO.
+   * Mas a bbox (tamanho externo) continua grande.
+   *
+   * Medidas observadas:
+   * - LONGO  real: largura bbox ~278-280 px
+   * - LONGO2 real: largura bbox ~355-358 px (mesmo quando a area cai para ~12k-19k)
+   * - MEDIO:      largura bbox ~96-110 px
+   *
+   * Dica de regra segura:
+   * - mantenha moto/medio por area;
+   * - considere LONGO2 se area >= 20000 OU larguraCaixa >= 320;
+   * - caso contrario, se area >= 8000, e LONGO.
+   *
+   * Implemente abaixo (por enquanto esta igual ao criterio antigo, so por area): */
+
+if (area >= 800 && area < 1500) {
+  contagem[0]++;                 // moto
+} else if (area >= 1500 && area < 8000) {
+  contagem[1]++;                 // medio
+} else if (area >= 20000 || larguraCaixa >= 320) {
+  contagem[3]++;                 // longo2
+} else if (area >= 8000) {
+  contagem[2]++;                 // longo
+}
+  /* (larguraCaixa recebido para voce usar na regra acima) */
+  (void)larguraCaixa;
 }
 
 void procuraOBJ(int **mascara, int **rotulos, int altura, int largura,
@@ -179,10 +207,17 @@ void procuraOBJ(int **mascara, int **rotulos, int altura, int largura,
     for (int j = 0; j < largura; j++)
       if (mascara[i][j] == 1 && rotulos[i][j] == 0) {
         idComponentes++;
+
+        /* TODO (bbox): declare as variaveis da bbox aqui (minL, maxL, minC, maxC)
+         * e passe os enderecos (&minL, &maxL, &minC, &maxC) para rotulaOBJ.
+         * Depois calcule larguraCaixa = (maxC - minC + 1) e passe para classificaVeiculo. */
+        int minL = 0, maxL = 0, minC = 0, maxC = 0; /* valores iniciais temporarios */
+
         int area = rotulaOBJ(mascara, rotulos, altura, largura, i, j,
-                             idComponentes, pilha);
+                             idComponentes, pilha, &minL, &maxL, &minC, &maxC);
         if (area >= AREA_MINIMA) {
-          classificaVeiculo(contagem, area);
+          int larguraCaixa = (maxC - minC + 1);
+          classificaVeiculo(contagem, area, larguraCaixa);
         }
       }
 }

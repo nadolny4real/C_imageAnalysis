@@ -22,7 +22,7 @@
 
 #define RANDOM_SEED_OFFSET 1
 
-#define N_TESTES 1
+#define N_TESTES 300
 
 #define SALVA_INTERMEDIARIOS 1
 /* Flag que diz se devemos salvar as imagens de teste. Desative se for     \

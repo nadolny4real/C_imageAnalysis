@@ -1,11 +1,11 @@
 ----------------------------------------
-Tempo total: 11053
-Veiculos gerados: 18
-Deteccoes falsas: 0
-Nao detectados: 18
+Tempo total: 2904431
+Veiculos gerados: 4556
+Deteccoes falsas: 1
+Nao detectados: 0
 
 Por tipo:
-moto:	0 a mais, 0 a menos.
+moto:	1 a mais, 0 a menos.
 medio:	0 a mais, 0 a menos.
 longo:	0 a mais, 0 a menos.
 longo2:	0 a mais, 0 a menos.

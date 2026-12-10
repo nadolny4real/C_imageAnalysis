@@ -11,22 +11,6 @@ O objetivo do trabalho é implementar a função `contaVeiculos()`, que recebe u
 
 > **Estado da implementação:** o pipeline principal está implementado: máscara binária, limpeza, rotulagem de componentes conectados (com cálculo de área e bounding box), classificação por tipo e retorno do total de veículos. A seção [Estado atual](#estado-atual) resume o que foi concluído e as dificuldades encontradas.
 
-## Visão geral
-
-A solução foi dividida em etapas:
-
-```mermaid
-flowchart TD
-    A[Imagem de entrada + background] --> B[Comparação dos pixels]
-    B --> C[Máscara binária]
-    C --> D[Limpeza da máscara]
-    D --> E[Rotulagem dos componentes]
-    E --> F[Cálculo da área e da bounding box]
-    F --> G[Classificação por tamanho]
-    G --> H[Contagem por categoria]
-```
-
----
 
 ## Como funciona
 

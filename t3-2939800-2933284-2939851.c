@@ -30,10 +30,19 @@ void zeraContagem(int contagem[N_TIPOS_DE_VEICULOS]) {
 
 // Realiza o alocamento dinamico da matriz
 int **alocaMatrizInt(int altura, int largura) {
-  int **matriz = malloc(altura * sizeof(int *));
+  int **matriz = malloc((size_t)altura * sizeof(int *));
+  if (matriz == NULL)
+    return NULL;
 
-  for (int linha = 0; linha < altura; linha++)
-    matriz[linha] = malloc(largura * sizeof(int));
+  for (int linha = 0; linha < altura; linha++) {
+    matriz[linha] = malloc((size_t)largura * sizeof(int));
+    if (matriz[linha] == NULL) {
+      for (int anterior = 0; anterior < linha; anterior++)
+        free(matriz[anterior]);
+      free(matriz);
+      return NULL;
+    }
+  }
 
   return matriz;
 }

@@ -9,15 +9,16 @@
 #define LIMIAR_DIFERENCA 30
 
 /* Quantidade minima de vizinhos brancos (entre os 8 ao redor) para que um
- * pixel permaneca branco depois da limpeza da mascara. */
+ * pixel vire branco na limpeza da mascara. Pixels com menos vizinhos ficam
+ * pretos, o que tambem remove pixels brancos isolados. */
 #define MIN_VIZINHOS_BRANCOS 4
 
 /*Feito para impedir que contabilizemos ruido na hora de receber um objeto*/
 #define AREA_MINIMA 300
 
 /* Dimensoes minimas da bounding box para considerar um componente como veiculo.
- * Evita falsos positivos de ruido fino/comprido (ex.: faixa 328x7 com area
- * 1231) que passam no filtro de area. Motos reais observadas: ~60x26. */
+ * Evita falsos positivos de ruido fino/comprido que passam no filtro de area.
+ * Motos reais observadas: ~60x26. */
 #define LARGURA_MINIMA_CAIXA 15
 #define ALTURA_MINIMA_CAIXA 15
 
@@ -172,10 +173,10 @@ int rotulaOBJ(int **mascara, int **rotulos, int altura, int largura,
         // Ignora se sair dos limites da matriz
         if (nl < 0 || nl >= altura || nc < 0 || nc >= largura)
           continue;
-        // Ignora se não fizer parte do objeto ou se já tiver sido rotulado
+        // Ignora se o vizinho não fizer parte do objeto
         if (mascara[nl][nc] != 1)
           continue;
-        // Ignora se o pixel já foi rotulado
+        // Ignora se o vizinho já tiver sido rotulado
         if (rotulos[nl][nc] != 0)
           continue;
 
@@ -194,6 +195,8 @@ void classificaVeiculo(int *contagem, int area, int larguraCaixa) {
    * Alguns LONGO2 ficam "esburacados" na mascara (cor parecida com a estrada),
    * entao a AREA cai e pode parecer LONGO. A bbox mantem o tamanho externo:
    * LONGO ~278-280 px, LONGO2 ~355-358 px. */
+  /* Componentes com area entre 300 e 799 nao entram em nenhuma faixa e sao
+   * descartados como ruido. */
   if (area >= 800 && area < 1500) {
     contagem[0]++; // moto
   } else if (area >= 1500 && area < 8000) {
@@ -205,8 +208,8 @@ void classificaVeiculo(int *contagem, int area, int larguraCaixa) {
   }
 }
 
-// Passa pela imagem inteira procurando objetos novos e manda os grandes pra
-// classificação.
+// Passa pela imagem inteira procurando objetos novos, descarta ruido por area
+// e por forma da bounding box, e manda os validos para a classificacao.
 void procuraOBJ(int **mascara, int **rotulos, int altura, int largura,
                 int *pilha, int *contagem) {
 
